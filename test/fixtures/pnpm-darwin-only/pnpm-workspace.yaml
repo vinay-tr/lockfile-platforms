@@ -1,0 +1,3 @@
+supportedArchitectures:
+  resolve:
+    - darwin-arm64

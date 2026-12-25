@@ -1,0 +1,1 @@
+{"name":"fx","version":"1.0.0","dependencies":{"esbuild":"0.25.0","rollup":"4.40.0","sharp":"0.34.1","lightningcss":"1.29.3","@swc/core":"1.11.24","chokidar":"3.6.0"}}

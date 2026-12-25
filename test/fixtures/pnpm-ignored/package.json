@@ -1,0 +1,1 @@
+{"name":"demo-app","version":"1.0.0","private":true,"dependencies":{"esbuild":"0.25.0","rollup":"4.40.0","sharp":"0.34.1","chokidar":"3.6.0"}}

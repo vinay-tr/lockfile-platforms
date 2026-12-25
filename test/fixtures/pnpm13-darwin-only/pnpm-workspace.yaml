@@ -1,0 +1,5 @@
+lockfile:
+  format: v13
+supportedArchitectures:
+  resolve:
+    - darwin-arm64
