@@ -17,6 +17,10 @@ gh repo create "$REPO" --public --source . --remote origin --push \
 gh repo edit "$REPO" --add-topic lockfile --add-topic npm --add-topic pnpm --add-topic yarn \
   --add-topic ci --add-topic optional-dependencies
 
+# SECURITY.md points people at private advisories, which are off by default.
+gh api --method PUT "repos/$REPO/private-vulnerability-reporting" ||
+  echo "Turn on private vulnerability reporting by hand: Settings > Security" >&2
+
 issues=$(mktemp -d)
 trap 'rm -rf "$issues"' EXIT
 node scripts/split-issues.js "$issues"
