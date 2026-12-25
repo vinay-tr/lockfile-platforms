@@ -1,0 +1,17 @@
+{
+  "name": "lockfile-platforms",
+  "version": "1.0.0",
+  "description": "Check that package-lock.json, pnpm-lock.yaml or yarn.lock includes the native binaries for every platform you deploy to.",
+  "type": "module",
+  "bin": { "lockfile-platforms": "bin/lockfile-platforms.js" },
+  "exports": "./src/index.js",
+  "files": ["bin", "src"],
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test test/*.test.js" },
+  "keywords": ["lockfile", "package-lock", "optional-dependencies", "native", "ci", "musl"],
+  "repository": { "type": "git", "url": "git+https://github.com/vinay-tr/lockfile-platforms.git" },
+  "bugs": "https://github.com/vinay-tr/lockfile-platforms/issues",
+  "homepage": "https://github.com/vinay-tr/lockfile-platforms#readme",
+  "author": "Vinay Kumar",
+  "license": "MIT"
+}
