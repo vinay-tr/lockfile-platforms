@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fixtureDir } from './helpers.js';
 
@@ -39,6 +42,30 @@ test('--json is parseable and keeps the exit code', () => {
 
 test('several paths: one bad lockfile fails the run', () => {
   assert.equal(run(fixtureDir('npm-complete'), fixtureDir('npm-mac-only')).status, 1);
+});
+
+test('--recursive checks nested lockfiles once in path order, skipping .git and node_modules', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'lockfiles-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const copy = (dir, fixture, file) => {
+    mkdirSync(join(root, dir), { recursive: true });
+    copyFileSync(join(fixtureDir(fixture), file), join(root, dir, file));
+  };
+  copy('z', 'npm-mac-only', 'package-lock.json');
+  copy('apps/web', 'pnpm-complete', 'pnpm-lock.yaml');
+  copy('apps/web/node_modules/lib', 'npm-complete', 'package-lock.json');
+  copy('.git/cache', 'yarn-berry-complete', 'yarn.lock');
+  assert.equal(run(root).status, 2);
+  copy('.', 'npm-complete', 'package-lock.json');
+  assert.equal(run(root).status, 0);
+
+  const { status, stdout } = run('--recursive', join(root, 'z'), root, '--json');
+  assert.equal(status, 1);
+  assert.deepEqual(JSON.parse(stdout).map((r) => r.file), [
+    join(root, 'apps/web/pnpm-lock.yaml'),
+    join(root, 'package-lock.json'),
+    join(root, 'z/package-lock.json'),
+  ]);
 });
 
 test('exit 2 when it cannot check', () => {

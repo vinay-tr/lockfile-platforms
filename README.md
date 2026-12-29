@@ -51,6 +51,14 @@ npm test
 
 ## Examples
 
+**Check several projects in one tree** without listing each folder:
+
+```sh
+node bin/lockfile-platforms.js --recursive /path/to/repo
+```
+
+This checks the root and its subdirectories, skipping `node_modules`, `.git` and symbolic links encountered during the scan. Results are sorted by path, with each lockfile listed once even when the input paths overlap. Without `--recursive`, directories are checked at the top level only.
+
 **Check only what you ship to**, for example a Mac team deploying to Alpine:
 
 ```sh

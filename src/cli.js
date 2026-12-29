@@ -1,5 +1,5 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { parseLockfile, LockfileError } from './lockfiles.js';
 import { checkLockfile } from './check.js';
@@ -19,6 +19,7 @@ Options:
                               ${DEFAULT_TARGETS.slice(3).join(',')}
                      also available: ${Object.keys(EXTRA_TARGETS).join(', ')}
   --ignore <list>    comma-separated package or binary names to skip
+  --recursive        search subdirectories, skipping node_modules and .git
   --fix              print the command that regenerates the lockfile (does not run it)
   --json             machine-readable output
   -h, --help         show this help
@@ -29,10 +30,24 @@ Exit codes: 0 complete, 1 binaries missing, 2 could not check.
 
 const split = (s) => (s ?? '').split(',').map((v) => v.trim()).filter(Boolean);
 
-function findLockfiles(path) {
+function walk(root) {
+  const found = [];
+  const dirs = [root];
+  while (dirs.length) {
+    const dir = dirs.pop();
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (entry.name === '.git' || entry.name === 'node_modules') continue;
+      if (entry.isDirectory()) dirs.push(join(dir, entry.name));
+      else if (entry.isFile() && FILES.includes(entry.name)) found.push(join(dir, entry.name));
+    }
+  }
+  return found;
+}
+
+function findLockfiles(path, recursive) {
   if (!existsSync(path)) throw new LockfileError(`${path}: no such file or directory`);
   if (!statSync(path).isDirectory()) return [path];
-  const found = FILES.map((f) => join(path, f)).filter((f) => existsSync(f));
+  const found = recursive ? walk(path) : FILES.map((f) => join(path, f)).filter((f) => existsSync(f));
   if (found.length === 0) throw new LockfileError(`${path}: no lockfile found (looked for ${FILES.join(', ')})`);
   return found;
 }
@@ -92,6 +107,7 @@ export function main(argv, { stdout = process.stdout, stderr = process.stderr } 
       options: {
         targets: { type: 'string' },
         ignore: { type: 'string' },
+        recursive: { type: 'boolean' },
         fix: { type: 'boolean' },
         json: { type: 'boolean' },
         help: { type: 'boolean', short: 'h' },
@@ -115,7 +131,9 @@ export function main(argv, { stdout = process.stdout, stderr = process.stderr } 
       throw new LockfileError(`unknown target ${unknown.join(', ')}; choose from ${all}`);
     }
 
-    const files = (positionals.length ? positionals : ['.']).flatMap(findLockfiles);
+    const paths = positionals.length ? positionals : ['.'];
+    const found = paths.flatMap((path) => findLockfiles(path, values.recursive));
+    const files = values.recursive ? [...new Map(found.map((file) => [resolve(file), file])).values()].sort() : found;
     const results = files.map((file) => {
       const lockfile = parseLockfile(readFileSync(file, 'utf8'), file);
       return { file, ...checkLockfile(lockfile, { targets, ignore: split(values.ignore) }) };
